@@ -15,13 +15,15 @@ import warnings
 
 warnings.filterwarnings("ignore")
 
+import os
+
 st.set_page_config(
     page_title="FirstClub — SLA Breach Analysis",
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-DATA_PATH = "/Users/siddansh/Downloads/Fixing SLAs.xlsx"
+_LOCAL_PATH = "/Users/siddansh/Downloads/Fixing SLAs.xlsx"
 
 SLOT_ORDER = [
     "00–06 (1 min alloc)",
@@ -42,8 +44,8 @@ ITEM_ORDER = [
 
 
 @st.cache_data(show_spinner="Loading SLA data…")
-def load_data() -> dict:
-    sheets = pd.read_excel(DATA_PATH, sheet_name=None)
+def load_data(file_source) -> dict:
+    sheets = pd.read_excel(file_source, sheet_name=None)
 
     breach_pivot = sheets["Breach <> Pivot"]
     top_soc = sheets["Top Breaching Societies"]
@@ -114,8 +116,18 @@ def build_cross_section(df: pd.DataFrame) -> pd.DataFrame:
     return cross
 
 
-# ── DATA LOAD ─────────────────────────────────────────────────────────────────
-data = load_data()
+# ── DATA LOAD — local file or cloud upload ────────────────────────────────────
+if os.path.exists(_LOCAL_PATH):
+    _file_source = _LOCAL_PATH
+else:
+    st.title("SLA Breach Pivot Analysis — FirstClub")
+    st.info("Upload **Fixing SLAs.xlsx** to begin.")
+    _uploaded = st.file_uploader("Upload Fixing SLAs.xlsx", type=["xlsx"])
+    if _uploaded is None:
+        st.stop()
+    _file_source = _uploaded
+
+data = load_data(_file_source)
 breach_pivot = data["breach_pivot"]
 top_soc      = data["top_soc"]
 soc_breach   = data["soc_breach"]
